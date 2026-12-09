@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tic Tac Toe</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: scale(0.8); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        @keyframes winPulse {
+            0% { transform: scale(1) rotate(0deg); }
+            50% { transform: scale(1.15) rotate(5deg); }
+            100% { transform: scale(1) rotate(0deg); }
+        }
+
+        @keyframes confetti-fall {
+            to { transform: translateY(100vh) rotate(360deg); opacity: 0; }
+        }
+
+        @keyframes slashLine {
+            from { clip-path: polygon(0 0, 0 0, 0 100%, 0 100%); }
+            to { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); }
+        }
+
+        @keyframes winCellGlow {
+            0% { box-shadow: 0 0 10px currentColor; }
+            50% { box-shadow: 0 0 20px currentColor; }
+            100% { box-shadow: 0 0 10px currentColor; }
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+        }
+
+        .container {
+            text-align: center;
+            background: white;
+            padding: 40px;
+            border-radius: 10px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+            animation: fadeIn 0.5s ease-out;
+            position: relative;
+            z-index: 100;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 2.5em;
+        }
+
+        h2 {
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 2em;
+        }
+
+        .status {
+            font-size: 1.2em;
+            color: #667eea;
+            margin-bottom: 20px;
+            height: 30px;
+            font-weight: 600;
+        }
+
+        .board {
+            display: grid;
+            gap: 10px;
+            margin-bottom: 30px;
+            background: #f0f0f0;
+            padding: 10px;
+            border-radius: 5px;
+            position: relative;
+            width: fit-content;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .cell {
+            background: white;
+            border: 2px solid #667eea;
+            border-radius: 5px;
+            font-size: 2em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: #333;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 80px;
+            height: 80px;
+        }
+
+        .board.board-4x4 { grid-template-columns: repeat(4, 80px); }
+        .board.board-5x5 { grid-template-columns: repeat(5, 80px); }
+        .board.board-3x3 { grid-template-columns: repeat(3, 80px); }
+
+        .cell:hover {
+            background: #f9f9f9;
+            transform: scale(1.05);
+        }
+
+        .cell:active {
+            transform: scale(0.95);
+        }
+
+        .cell.filled {
+            animation: pulse 0.4s ease-out;
+        }
+
+        .cell.winning {
+            animation: winCellGlow 0.6s ease-out;
+        }
+
+        .winning-line {
+            position: absolute;
+            height: 4px;
+            background: currentColor;
+            transform-origin: left center;
+            pointer-events: none;
+            border-radius: 2px;
+        }
+
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            animation: fadeIn 0.3s ease-out;
+            overflow-y: auto;
+        }
+
+        .modal.hidden {
+            display: none;
+        }
+
+        .modal-box {
+            background: white;
+            padding: 40px;
+            border-radius: 10px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+            animation: slideIn 0.4s ease-out;
+            max-width: 500px;
+            margin: auto;
+        }
+
+        .modal-box h2 {
+            margin-bottom: 30px;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .options-grid.three-col {
+            grid-template-columns: 1fr 1fr 1fr;
+        }
+
+        .option-btn {
+            padding: 20px;
+            background: #f0f0f0;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            color: #333;
+        }
+
+        .option-btn:hover {
+            background: #e0e0e0;
+            border-color: #667eea;
+            transform: scale(1.05);
+        }
+
+        .option-btn.selected {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .difficulty-description {
+            font-size: 0.85em;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .input-group {
+            margin-bottom: 25px;
+            text-align: left;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 600;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #667eea;
+            border-radius: 5px;
+            font-size: 1em;
+            transition: border-color 0.3s ease;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: #764ba2;
+        }
+
+        .color-options {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 10px;
+        }
+
+        .color-option {
+            width: 40px;
+            height: 40px;
+            border: 3px solid transparent;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .color-option:hover:not(.disabled) {
+            box-shadow: 0 0 8px rgba(0, 0, 0, 0.3);
+        }
+
+        .color-option.selected {
+            border-color: #333;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.3);
+        }
+
+        .color-option.disabled {
+            cursor: not-allowed;
+            opacity: 1;
+        }
+
+        .start-button {
+            width: 100%;
+            padding: 12px;
+            font-size: 1.1em;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background 0.3s ease;
+        }
+
+        .start-button:hover {
+            background: #764ba2;
+        }
+
+        .player-info {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 20px;
+            gap: 20px;
+        }
+
+        .player-label {
+            font-size: 1.1em;
+            font-weight: 600;
+            padding: 10px 15px;
+            border-radius: 5px;
+            transition: all 0.3s ease;
+            min-width: 120px;
+        }
+
+        .player-label.active {
+            transform: scale(1.1);
+            font-weight: 700;
+        }
+
+        .confetti {
+            position: fixed;
+            pointer-events: none;
+            z-index: 999;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 12px 30px;
+            font-size: 1em;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background 0.3s ease;
+        }
+
+        button:hover {
+            background: #764ba2;
+        }
+
+        .winner {
+            font-size: 1.5em;
+            color: #28a745;
+            font-weight: bold;
+            margin: 20px 0;
+            animation: winPulse 0.6s ease-out;
+        }
+
+        .draw {
+            font-size: 1.5em;
+            color: #ffc107;
+            font-weight: bold;
+            margin: 20px 0;
+            animation: slideIn 0.5s ease-out;
+        }
+    </style>
+</head>
+<body>
+    <div class="modal" id="boardSizeModal">
+        <div class="modal-box">
+            <h2>Select Board Size</h2>
+            <div class="options-grid">
+                <div class="option-btn selected" onclick="selectBoardSize(3)" data-size="3">3x3</div>
+                <div class="option-btn" onclick="selectBoardSize(4)" data-size="4">4x4</div>
+                <div class="option-btn" onclick="selectBoardSize(5)" data-size="5">5x5</div>
+            </div>
+            <button class="start-button" onclick="showGameModeModal()">Next</button>
+        </div>
+    </div>
+
+    <div class="modal hidden" id="gameModeModal">
+        <div class="modal-box">
+            <h2>Select Game Mode</h2>
+            <div class="options-grid">
+                <div class="option-btn selected" onclick="selectGameMode('two-player')">Two Player</div>
+                <div class="option-btn" onclick="selectGameMode('ai')">vs AI</div>
+            </div>
+            <button class="start-button" onclick="handleGameModeNext()">Next</button>
+            <button class="start-button" style="background: #999; margin-top: 10px;" onclick="backToBoardSizeModal()">Back</button>
+        </div>
+    </div>
+
+    <div class="modal hidden" id="difficultyModal">
+        <div class="modal-box">
+            <h2>Select AI Difficulty</h2>
+            <div class="options-grid three-col">
+                <div class="option-btn" onclick="selectDifficulty('easy')">
+                    <div>Easy</div>
+                    <div class="difficulty-description">Random moves</div>
+                </div>
+                <div class="option-btn selected" onclick="selectDifficulty('medium')">
+                    <div>Medium</div>
+                    <div class="difficulty-description">Blocks & attacks</div>
+                </div>
+                <div class="option-btn" onclick="selectDifficulty('hard')">
+                    <div>Hard</div>
+                    <div class="difficulty-description">Unbeatable</div>
+                </div>
+            </div>
+            <button class="start-button" onclick="showSetupModal()">Next</button>
+            <button class="start-button" style="background: #999; margin-top: 10px;" onclick="backToGameModeModal()">Back</button>
+        </div>
+    </div>
+
+    <div class="modal hidden" id="setupModal">
+        <div class="modal-box">
+            <h2>Enter Player Names & Choose Colors</h2>
+            <div class="input-group">
+                <label id="playerXLabel_text" for="playerXName" style="color: #000000;">Player X Name:</label>
+                <input type="text" id="playerXName" placeholder="Enter name for Player X" value="Player X">
+            </div>
+            <div class="input-group">
+                <div class="color-options" id="playerXColors"></div>
+            </div>
+            <div class="input-group" id="playerONameGroup">
+                <label id="playerOLabel_text" for="playerOName" style="color: #000000;">Player O Name:</label>
+                <input type="text" id="playerOName" placeholder="Enter name for Player O" value="Player O">
+            </div>
+            <div class="input-group">
+                <div class="color-options" id="playerOColors"></div>
+            </div>
+            <button class="start-button" onclick="startGame()">Start Game</button>
+            <button class="start-button" style="background: #999; margin-top: 10px;" onclick="backFromSetupModal()">Back</button>
+        </div>
+    </div>
+
+    <div class="container">
+        <h1>Tic Tac Toe</h1>
+        <div class="player-info">
+            <div class="player-label active" id="playerXLabel">Player X</div>
+            <div class="player-label" id="playerOLabel">Player O</div>
+        </div>
+        <div class="status" id="status">Select board size to begin...</div>
+        <div class="board" id="board"></div>
+        <div id="result"></div>
+        <div class="button-group">
+            <button onclick="undoMove()">Undo</button>
+            <button onclick="resetGame()">Reset Game</button>
+            <button onclick="showBoardSizeModal()">New Game</button>
+        </div>
+    </div>
+
+    <script>
+        const colorPalette = [
+            { name: 'Blue', hex: '#4c5fd9' },
+            { name: 'Red', hex: '#d63031' },
+            { name: 'Mint', hex: '#98FF98' },
+            { name: 'Coral', hex: '#FF7F50' },
+            { name: 'Magenta', hex: '#FF1493' },
+            { name: 'Silver', hex: '#C0C0C0' },
+            { name: 'Gold', hex: '#FFD700' }
+        ];
+
+        let gameBoard = [];
+        let boardSize = 3;
+        let currentPlayer = 'X';
+        let gameActive = false;
+        let moveHistory = [];
+        let playerXName = 'Player X';
+        let playerOName = 'Player O';
+        let playerXColor = '#4c5fd9';
+        let playerOColor = '#d63031';
+        let gameMode = 'two-player';
+        let aiDifficulty = 'medium';
+
+        const boardSizeModal = document.getElementById('boardSizeModal');
+        const gameModeModal = document.getElementById('gameModeModal');
+        const difficultyModal = document.getElementById('difficultyModal');
+        const setupModal = document.getElementById('setupModal');
+        const board = document.getElementById('board');
+        const statusDiv = document.getElementById('status');
+        const resultDiv = document.getElementById('result');
+        const playerXLabel = document.getElementById('playerXLabel');
+        const playerOLabel = document.getElementById('playerOLabel');
+
+        function selectBoardSize(size) {
+            boardSize = size;
+            document.querySelectorAll('#boardSizeModal .option-btn').forEach(btn => btn.classList.remove('selected'));
+            event.target.classList.add('selected');
+        }
+
+        function showGameModeModal() {
+            boardSizeModal.classList.add('hidden');
+            gameModeModal.classList.remove('hidden');
+        }
+
+        function backToBoardSizeModal() {
+            gameModeModal.classList.add('hidden');
+            boardSizeModal.classList.remove('hidden');
+        }
+
+        function selectGameMode(mode) {
+            gameMode = mode;
+            document.querySelectorAll('#gameModeModal .option-btn').forEach(btn => btn.classList.remove('selected'));
+            event.target.classList.add('selected');
+        }
+
+        function handleGameModeNext() {
+            gameModeModal.classList.add('hidden');
+            if (gameMode === 'ai') {
+                difficultyModal.classList.remove('hidden');
+            } else {
+                setupModal.classList.remove('hidden');
+                initializeColorPickers();
+            }
+        }
+
+        function backToGameModeModal() {
+            difficultyModal.classList.add('hidden');
+            gameModeModal.classList.remove('hidden');
+        }
+
+        function selectDifficulty(difficulty) {
+            aiDifficulty = difficulty;
+            document.querySelectorAll('#difficultyModal .option-btn').forEach(btn => btn.classList.remove('selected'));
+            event.target.closest('.option-btn').classList.add('selected');
+        }
+
+        function showSetupModal() {
+            difficultyModal.classList.add('hidden');
+            setupModal.classList.remove('hidden');
+            initializeColorPickers();
+        }
+
+        function backFromSetupModal() {
+            setupModal.classList.add('hidden');
+            if (gameMode === 'ai') {
+                difficultyModal.classList.remove('hidden');
+            } else {
+                gameModeModal.classList.remove('hidden');
+            }
+        }
+
+        function showBoardSizeModal() {
+            boardSizeModal.classList.remove('hidden');
+            gameModeModal.classList.add('hidden');
+            difficultyModal.classList.add('hidden');
+            setupModal.classList.add('hidden');
+            resultDiv.innerHTML = '';
+        }
+
+        function initializeColorPickers() {
+            const playerXColorsDiv = document.getElementById('playerXColors');
+            const playerOColorsDiv = document.getElementById('playerOColors');
+
+            playerXColorsDiv.innerHTML = '';
+            playerOColorsDiv.innerHTML = '';
+
+            colorPalette.forEach((color) => {
+                const colorX = document.createElement('div');
+                colorX.className = 'color-option';
+                colorX.style.backgroundColor = color.hex;
+                colorX.dataset.hex = color.hex;
+                if (color.hex === playerXColor) colorX.classList.add('selected');
+                if (color.hex === playerOColor) colorX.classList.add('disabled');
+                colorX.onclick = () => {
+                    if (color.hex !== playerOColor) {
+                        playerXColor = color.hex;
+                        updateAllColors();
+                    }
+                };
+                playerXColorsDiv.appendChild(colorX);
+
+                const colorO = document.createElement('div');
+                colorO.className = 'color-option';
+                colorO.style.backgroundColor = color.hex;
+                colorO.dataset.hex = color.hex;
+                if (color.hex === playerOColor) colorO.classList.add('selected');
+                if (color.hex === playerXColor) colorO.classList.add('disabled');
+                colorO.onclick = () => {
+                    if (color.hex !== playerXColor) {
+                        playerOColor = color.hex;
+                        updateAllColors();
+                    }
+                };
+                playerOColorsDiv.appendChild(colorO);
+            });
+
+            // Show/hide Player O name input based on game mode
+            const playerONameGroup = document.getElementById('playerONameGroup');
+            if (gameMode === 'ai') {
+                playerONameGroup.style.display = 'none';
+            } else {
+                playerONameGroup.style.display = 'block';
+            }
+        }
+
+        function updateAllColors() {
+            const playerXColorOptions = document.querySelectorAll('#playerXColors .color-option');
+            const playerOColorOptions = document.querySelectorAll('#playerOColors .color-option');
+
+            playerXColorOptions.forEach(option => {
+                option.classList.remove('selected', 'disabled');
+                if (option.dataset.hex === playerXColor) option.classList.add('selected');
+                if (option.dataset.hex === playerOColor) option.classList.add('disabled');
+            });
+
+            playerOColorOptions.forEach(option => {
+                option.classList.remove('selected', 'disabled');
+                if (option.dataset.hex === playerOColor) option.classList.add('selected');
+                if (option.dataset.hex === playerXColor) option.classList.add('disabled');
+            });
+
+            playerXLabel.style.backgroundColor = playerXColor + '20';
+            playerXLabel.style.color = playerXColor;
+            playerOLabel.style.backgroundColor = playerOColor + '20';
+            playerOLabel.style.color = playerOColor;
+
+            document.getElementById('playerXName').style.borderColor = playerXColor;
+            document.getElementById('playerOName').style.borderColor = playerOColor;
+        }
+
+        function startGame() {
+            playerXName = document.getElementById('playerXName').value || 'Player X';
+
+            if (gameMode === 'ai') {
+                playerOName = `AI (${aiDifficulty.charAt(0).toUpperCase() + aiDifficulty.slice(1)})`;
+            } else {
+                playerOName = document.getElementById('playerOName').value || 'Player O';
+            }
+
+            playerXLabel.textContent = playerXName;
+            playerOLabel.textContent = playerOName;
+            playerXLabel.style.backgroundColor = playerXColor + '20';
+            playerXLabel.style.color = playerXColor;
+            playerOLabel.style.backgroundColor = playerOColor + '20';
+            playerOLabel.style.color = playerOColor;
+
+            setupModal.classList.add('hidden');
+            initializeBoard();
+            gameActive = true;
+            moveHistory = [];
+            resultDiv.innerHTML = '';
+            updateStatus();
+            updatePlayerLabels();
+        }
+
+        function initializeBoard() {
+            gameBoard = Array(boardSize * boardSize).fill('');
+            board.innerHTML = '';
+            board.className = `board board-${boardSize}x${boardSize}`;
+
+            for (let i = 0; i < boardSize * boardSize; i++) {
+                const cell = document.createElement('div');
+                cell.className = 'cell';
+                cell.dataset.index = i;
+                cell.onclick = () => handleCellClick(i);
+                board.appendChild(cell);
+            }
+        }
+
+        function handleCellClick(index) {
+            if (!gameActive || gameBoard[index] !== '') return;
+
+            gameBoard[index] = currentPlayer;
+            moveHistory.push(index);
+            updateCellDisplay(index);
+            checkWinner();
+
+            if (gameActive && gameMode === 'ai' && currentPlayer === 'O') {
+                setTimeout(() => makeAIMove(), 500);
+            }
+        }
+
+        function updateCellDisplay(index) {
+            const cell = document.querySelector(`[data-index="${index}"]`);
+            const color = currentPlayer === 'X' ? playerXColor : playerOColor;
+            cell.textContent = currentPlayer;
+            cell.style.color = color;
+            cell.classList.add('filled');
+        }
+
+        function makeAIMove() {
+            const availableMoves = gameBoard.map((val, idx) => val === '' ? idx : null).filter(val => val !== null);
+            if (availableMoves.length === 0) return;
+
+            let bestMove;
+
+            console.log('AI Difficulty:', aiDifficulty); // Debug log
+
+            if (aiDifficulty === 'easy') {
+                // Easy: Random moves only
+                console.log('Using Easy AI - Random move');
+                bestMove = availableMoves[Math.floor(Math.random() * availableMoves.length)];
+            } else if (aiDifficulty === 'medium') {
+                // Medium: Try to win, block, or random
+                console.log('Using Medium AI - Strategic move');
+                bestMove = findMediumMove();
+                if (bestMove === -1) {
+                    bestMove = availableMoves[Math.floor(Math.random() * availableMoves.length)];
+                }
+            } else {
+                // Hard: Use minimax algorithm
+                console.log('Using Hard AI - Minimax');
+                bestMove = findBestMoveHard();
+            }
+
+            gameBoard[bestMove] = 'O';
+            moveHistory.push(bestMove);
+            updateCellDisplay(bestMove);
+            checkWinner();
+        }
+
+        function findMediumMove() {
+            const availableMoves = gameBoard.map((val, idx) => val === '' ? idx : null).filter(val => val !== null);
+
+            // Try to win
+            for (let move of availableMoves) {
+                gameBoard[move] = 'O';
+                if (checkWinCondition('O')) {
+                    gameBoard[move] = '';
+                    return move;
+                }
+                gameBoard[move] = '';
+            }
+
+            // Try to block
+            for (let move of availableMoves) {
+                gameBoard[move] = 'X';
+                if (checkWinCondition('X')) {
+                    gameBoard[move] = '';
+                    return move;
+                }
+                gameBoard[move] = '';
+            }
+
+            return -1;
+        }
+
+        function findBestMoveHard() {
+            let bestScore = -Infinity;
+            let bestMove = -1;
+
+            for (let i = 0; i < boardSize * boardSize; i++) {
+                if (gameBoard[i] === '') {
+                    gameBoard[i] = 'O';
+                    let score = minimax(0, false, -Infinity, Infinity);
+                    gameBoard[i] = '';
+
+                    if (score > bestScore) {
+                        bestScore = score;
+                        bestMove = i;
+                    }
+                }
+            }
+
+            return bestMove;
+        }
+
+        function minimax(depth, isMaximizing, alpha, beta) {
+            // Check terminal states
+            if (checkWinCondition('O')) return 10 - depth;
+            if (checkWinCondition('X')) return depth - 10;
+            if (!gameBoard.includes('')) return 0;
+
+            // Depth limit for larger boards
+            if (boardSize >= 4 && depth >= 3) return 0;
+            if (boardSize >= 5 && depth >= 2) return 0;
+
+            if (isMaximizing) {
+                let maxScore = -Infinity;
+                for (let i = 0; i < boardSize * boardSize; i++) {
+                    if (gameBoard[i] === '') {
+                        gameBoard[i] = 'O';
+                        let score = minimax(depth + 1, false, alpha, beta);
+                        gameBoard[i] = '';
+                        maxScore = Math.max(score, maxScore);
+                        alpha = Math.max(alpha, score);
+                        if (beta <= alpha) break;
+                    }
+                }
+                return maxScore;
+            } else {
+                let minScore = Infinity;
+                for (let i = 0; i < boardSize * boardSize; i++) {
+                    if (gameBoard[i] === '') {
+                        gameBoard[i] = 'X';
+                        let score = minimax(depth + 1, true, alpha, beta);
+                        gameBoard[i] = '';
+                        minScore = Math.min(score, minScore);
+                        beta = Math.min(beta, score);
+                        if (beta <= alpha) break;
+                    }
+                }
+                return minScore;
+            }
+        }
+
+        function checkWinner() {
+            const winLength = boardSize;
+
+            for (let row = 0; row < boardSize; row++) {
+                for (let col = 0; col < boardSize; col++) {
+                    if (checkLine(row, col, 0, 1, currentPlayer, winLength)) {
+                        handleWin(row, col, 0, 1, currentPlayer);
+                        return;
+                    }
+                    if (checkLine(row, col, 1, 0, currentPlayer, winLength)) {
+                        handleWin(row, col, 1, 0, currentPlayer);
+                        return;
+                    }
+                    if (checkLine(row, col, 1, 1, currentPlayer, winLength)) {
+                        handleWin(row, col, 1, 1, currentPlayer);
+                        return;
+                    }
+                    if (checkLine(row, col, 1, -1, currentPlayer, winLength)) {
+                        handleWin(row, col, 1, -1, currentPlayer);
+                        return;
+                    }
+                }
+            }
+
+            if (!gameBoard.includes('')) {
+                resultDiv.innerHTML = `<div class="draw">It's a draw!</div>`;
+                statusDiv.textContent = `It's a draw!`;
+                statusDiv.style.color = '#ffc107';
+                gameActive = false;
+                updatePlayerLabels();
+                return;
+            }
+
+            currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+            updateStatus();
+            updatePlayerLabels();
+        }
+
+        function handleWin(row, col, rowDelta, colDelta, player) {
+            const winnerName = player === 'X' ? playerXName : playerOName;
+            const winnerColor = player === 'X' ? playerXColor : playerOColor;
+            resultDiv.innerHTML = `<div class="winner" style="color: ${winnerColor}">🎉 ${winnerName} wins!</div>`;
+            statusDiv.textContent = `${winnerName} wins!`;
+            statusDiv.style.color = winnerColor;
+            gameActive = false;
+
+            setTimeout(() => {
+                drawWinningLine(row, col, rowDelta, colDelta, winnerColor);
+            }, 300);
+
+            setTimeout(() => {
+                createVictoryAnimation(winnerColor);
+            }, 600);
+
+            updatePlayerLabels();
+        }
+
+        function drawWinningLine(row, col, rowDelta, colDelta, color) {
+            const startCell = document.querySelector(`[data-index="${row * boardSize + col}"]`);
+            const endCell = document.querySelector(`[data-index="${(row + rowDelta * (boardSize - 1)) * boardSize + (col + colDelta * (boardSize - 1))}"]`);
+
+            const startRect = startCell.getBoundingClientRect();
+            const endRect = endCell.getBoundingClientRect();
+            const boardRect = board.getBoundingClientRect();
+
+            const startX = startRect.left - boardRect.left + startRect.width / 2;
+            const startY = startRect.top - boardRect.top + startRect.height / 2;
+            const endX = endRect.left - boardRect.left + endRect.width / 2;
+            const endY = endRect.top - boardRect.top + endRect.height / 2;
+
+            const dx = endX - startX;
+            const dy = endY - startY;
+            const distance = Math.hypot(dx, dy);
+            const angle = Math.atan2(dy, dx) * 180 / Math.PI;
+
+            const line = document.createElement('div');
+            line.className = 'winning-line';
+            line.style.left = startX + 'px';
+            line.style.top = startY + 'px';
+            line.style.backgroundColor = color;
+            line.style.width = distance + 'px';
+            line.style.transform = `rotate(${angle}deg)`;
+            line.style.animation = `slashLine 0.5s ease-out forwards`;
+
+            board.appendChild(line);
+        }
+
+        function checkWinCondition(player) {
+            const winLength = boardSize;
+            for (let row = 0; row < boardSize; row++) {
+                for (let col = 0; col < boardSize; col++) {
+                    if (checkLine(row, col, 0, 1, player, winLength)) return true;
+                    if (checkLine(row, col, 1, 0, player, winLength)) return true;
+                    if (checkLine(row, col, 1, 1, player, winLength)) return true;
+                    if (checkLine(row, col, 1, -1, player, winLength)) return true;
+                }
+            }
+            return false;
+        }
+
+        function checkLine(row, col, rowDelta, colDelta, player, winLength) {
+            for (let i = 0; i < winLength; i++) {
+                const r = row + rowDelta * i;
+                const c = col + colDelta * i;
+                if (r < 0 || r >= boardSize || c < 0 || c >= boardSize) return false;
+                if (gameBoard[r * boardSize + c] !== player) return false;
+            }
+            return true;
+        }
+
+        function updateStatus() {
+            const currentName = currentPlayer === 'X' ? playerXName : playerOName;
+            const currentColor = currentPlayer === 'X' ? playerXColor : playerOColor;
+            statusDiv.textContent = `${currentName}'s turn`;
+            statusDiv.style.color = currentColor;
+        }
+
+        function updatePlayerLabels() {
+            playerXLabel.classList.remove('active');
+            playerOLabel.classList.remove('active');
+            if (gameActive) {
+                if (currentPlayer === 'X') {
+                    playerXLabel.classList.add('active');
+                } else {
+                    playerOLabel.classList.add('active');
+                }
+            }
+        }
+
+        function createVictoryAnimation(winnerColor) {
+            const confettiCount = 50;
+            const colors = [winnerColor, '#FFD700', '#FF69B4', '#00CED1', '#32CD32'];
+
+            for (let i = 0; i < confettiCount; i++) {
+                const confetti = document.createElement('div');
+                confetti.className = 'confetti';
+                confetti.style.left = Math.random() * 100 + '%';
+                confetti.style.top = '-10px';
+                confetti.style.width = '10px';
+                confetti.style.height = '10px';
+                confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                confetti.style.borderRadius = Math.random() > 0.5 ? '50%' : '0';
+                confetti.style.animation = `confetti-fall ${2 + Math.random() * 1}s linear forwards`;
+                document.body.appendChild(confetti);
+
+                setTimeout(() => confetti.remove(), 3000);
+            }
+        }
+
+        function undoMove() {
+            if (moveHistory.length === 0 || !gameActive) return;
+
+            const lastIndex = moveHistory.pop();
+            gameBoard[lastIndex] = '';
+
+            const cell = document.querySelector(`[data-index="${lastIndex}"]`);
+            cell.textContent = '';
+            cell.classList.remove('filled');
+            cell.style.color = '#333';
+
+            currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+            resultDiv.innerHTML = '';
+            updateStatus();
+            updatePlayerLabels();
+        }
+
+        function resetGame() {
+            initializeBoard();
+            currentPlayer = 'X';
+            gameActive = true;
+            moveHistory = [];
+            resultDiv.innerHTML = '';
+            updateStatus();
+            updatePlayerLabels();
+        }
+    </script>
+</body>
+</html>
