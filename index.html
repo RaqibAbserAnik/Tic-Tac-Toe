@@ -136,7 +136,7 @@
         }
 
         .cell.winning {
-            animation: winCellGlow 0.6s ease-out;
+            animation: winCellGlow 0.6s ease-out infinite;
         }
 
         .winning-line {
@@ -655,27 +655,71 @@
                 cell.onclick = () => handleCellClick(i);
                 board.appendChild(cell);
             }
+
+            // Reset status color
+            statusDiv.style.color = '#667eea';
         }
 
         function handleCellClick(index) {
             if (!gameActive || gameBoard[index] !== '') return;
 
-            gameBoard[index] = currentPlayer;
-            moveHistory.push(index);
-            updateCellDisplay(index);
-            checkWinner();
+            const player = currentPlayer;
+            gameBoard[index] = player;
+            moveHistory.push({ index, player });
+            updateCellDisplay(index, player);
+            checkWinner(player);
+        }
 
+        function updateCellDisplay(index, player) {
+            const cell = document.querySelector(`[data-index="${index}"]`);
+            const color = player === 'X' ? playerXColor : playerOColor;
+            cell.textContent = player;
+            cell.style.color = color;
+            cell.classList.add('filled');
+        }
+
+        function checkWinner(player) {
+            const winLength = boardSize;
+
+            // Check all four directions from each cell
+            for (let row = 0; row < boardSize; row++) {
+                for (let col = 0; col < boardSize; col++) {
+                    if (checkLine(row, col, 0, 1, player, winLength)) {
+                        handleWin(row, col, 0, 1, player);
+                        return;
+                    }
+                    if (checkLine(row, col, 1, 0, player, winLength)) {
+                        handleWin(row, col, 1, 0, player);
+                        return;
+                    }
+                    if (checkLine(row, col, 1, 1, player, winLength)) {
+                        handleWin(row, col, 1, 1, player);
+                        return;
+                    }
+                    if (checkLine(row, col, 1, -1, player, winLength)) {
+                        handleWin(row, col, 1, -1, player);
+                        return;
+                    }
+                }
+            }
+
+            if (!gameBoard.includes('')) {
+                resultDiv.innerHTML = `<div class="draw">It's a draw!</div>`;
+                statusDiv.textContent = `It's a draw!`;
+                statusDiv.style.color = '#ffc107';
+                gameActive = false;
+                updatePlayerLabels();
+                return;
+            }
+
+            currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+            updateStatus();
+            updatePlayerLabels();
+
+            // AI move after human's turn
             if (gameActive && gameMode === 'ai' && currentPlayer === 'O') {
                 setTimeout(() => makeAIMove(), 500);
             }
-        }
-
-        function updateCellDisplay(index) {
-            const cell = document.querySelector(`[data-index="${index}"]`);
-            const color = currentPlayer === 'X' ? playerXColor : playerOColor;
-            cell.textContent = currentPlayer;
-            cell.style.color = color;
-            cell.classList.add('filled');
         }
 
         function makeAIMove() {
@@ -684,29 +728,21 @@
 
             let bestMove;
 
-            console.log('AI Difficulty:', aiDifficulty); // Debug log
-
             if (aiDifficulty === 'easy') {
-                // Easy: Random moves only
-                console.log('Using Easy AI - Random move');
                 bestMove = availableMoves[Math.floor(Math.random() * availableMoves.length)];
             } else if (aiDifficulty === 'medium') {
-                // Medium: Try to win, block, or random
-                console.log('Using Medium AI - Strategic move');
                 bestMove = findMediumMove();
                 if (bestMove === -1) {
                     bestMove = availableMoves[Math.floor(Math.random() * availableMoves.length)];
                 }
             } else {
-                // Hard: Use minimax algorithm
-                console.log('Using Hard AI - Minimax');
                 bestMove = findBestMoveHard();
             }
 
             gameBoard[bestMove] = 'O';
-            moveHistory.push(bestMove);
-            updateCellDisplay(bestMove);
-            checkWinner();
+            moveHistory.push({ index: bestMove, player: 'O' });
+            updateCellDisplay(bestMove, 'O');
+            checkWinner('O');
         }
 
         function findMediumMove() {
@@ -730,6 +766,20 @@
                     return move;
                 }
                 gameBoard[move] = '';
+            }
+
+            // Prefer center
+            const center = Math.floor(boardSize * boardSize / 2);
+            if (availableMoves.includes(center)) {
+                return center;
+            }
+
+            // Prefer corners
+            const corners = [0, boardSize - 1, boardSize * (boardSize - 1), boardSize * boardSize - 1];
+            for (let corner of corners) {
+                if (availableMoves.includes(corner)) {
+                    return corner;
+                }
             }
 
             return -1;
@@ -761,9 +811,9 @@
             if (checkWinCondition('X')) return depth - 10;
             if (!gameBoard.includes('')) return 0;
 
-            // Depth limit for larger boards
-            if (boardSize >= 4 && depth >= 3) return 0;
-            if (boardSize >= 5 && depth >= 2) return 0;
+            // Depth limit with heuristic evaluation for larger boards
+            if (boardSize >= 4 && depth >= 4) return evaluateBoard();
+            if (boardSize >= 5 && depth >= 3) return evaluateBoard();
 
             if (isMaximizing) {
                 let maxScore = -Infinity;
@@ -794,42 +844,30 @@
             }
         }
 
-        function checkWinner() {
-            const winLength = boardSize;
+        function evaluateBoard() {
+            // Simple heuristic: count potential winning lines for each player
+            let score = 0;
+            const directions = [[0,1], [1,0], [1,1], [1,-1]];
 
             for (let row = 0; row < boardSize; row++) {
                 for (let col = 0; col < boardSize; col++) {
-                    if (checkLine(row, col, 0, 1, currentPlayer, winLength)) {
-                        handleWin(row, col, 0, 1, currentPlayer);
-                        return;
-                    }
-                    if (checkLine(row, col, 1, 0, currentPlayer, winLength)) {
-                        handleWin(row, col, 1, 0, currentPlayer);
-                        return;
-                    }
-                    if (checkLine(row, col, 1, 1, currentPlayer, winLength)) {
-                        handleWin(row, col, 1, 1, currentPlayer);
-                        return;
-                    }
-                    if (checkLine(row, col, 1, -1, currentPlayer, winLength)) {
-                        handleWin(row, col, 1, -1, currentPlayer);
-                        return;
+                    for (let [dr, dc] of directions) {
+                        let xCount = 0, oCount = 0, emptyCount = 0;
+                        for (let i = 0; i < boardSize; i++) {
+                            const r = row + dr * i;
+                            const c = col + dc * i;
+                            if (r < 0 || r >= boardSize || c < 0 || c >= boardSize) { xCount = -100; break; }
+                            const val = gameBoard[r * boardSize + c];
+                            if (val === 'X') xCount++;
+                            else if (val === 'O') oCount++;
+                            else emptyCount++;
+                        }
+                        if (xCount > 0 && oCount === 0) score -= xCount * xCount;
+                        if (oCount > 0 && xCount === 0) score += oCount * oCount;
                     }
                 }
             }
-
-            if (!gameBoard.includes('')) {
-                resultDiv.innerHTML = `<div class="draw">It's a draw!</div>`;
-                statusDiv.textContent = `It's a draw!`;
-                statusDiv.style.color = '#ffc107';
-                gameActive = false;
-                updatePlayerLabels();
-                return;
-            }
-
-            currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
-            updateStatus();
-            updatePlayerLabels();
+            return score;
         }
 
         function handleWin(row, col, rowDelta, colDelta, player) {
@@ -839,6 +877,14 @@
             statusDiv.textContent = `${winnerName} wins!`;
             statusDiv.style.color = winnerColor;
             gameActive = false;
+
+            // Mark winning cells with .winning class for glow animation
+            for (let i = 0; i < boardSize; i++) {
+                const r = row + rowDelta * i;
+                const c = col + colDelta * i;
+                const cell = document.querySelector(`[data-index="${r * boardSize + c}"]`);
+                if (cell) cell.classList.add('winning');
+            }
 
             setTimeout(() => {
                 drawWinningLine(row, col, rowDelta, colDelta, winnerColor);
@@ -854,6 +900,8 @@
         function drawWinningLine(row, col, rowDelta, colDelta, color) {
             const startCell = document.querySelector(`[data-index="${row * boardSize + col}"]`);
             const endCell = document.querySelector(`[data-index="${(row + rowDelta * (boardSize - 1)) * boardSize + (col + colDelta * (boardSize - 1))}"]`);
+
+            if (!startCell || !endCell) return;
 
             const startRect = startCell.getBoundingClientRect();
             const endRect = endCell.getBoundingClientRect();
@@ -946,15 +994,26 @@
         function undoMove() {
             if (moveHistory.length === 0 || !gameActive) return;
 
-            const lastIndex = moveHistory.pop();
-            gameBoard[lastIndex] = '';
+            // In AI mode, undo both AI and human moves (2 moves per round)
+            // In two-player mode, undo only the last move (1 move)
+            const movesToUndo = gameMode === 'ai' ? 2 : 1;
 
-            const cell = document.querySelector(`[data-index="${lastIndex}"]`);
-            cell.textContent = '';
-            cell.classList.remove('filled');
-            cell.style.color = '#333';
+            let lastUndonePlayer = null;
 
-            currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+            for (let i = 0; i < movesToUndo && moveHistory.length > 0; i++) {
+                const lastMove = moveHistory.pop();
+                lastUndonePlayer = lastMove.player;
+                gameBoard[lastMove.index] = '';
+
+                const cell = document.querySelector(`[data-index="${lastMove.index}"]`);
+                cell.textContent = '';
+                cell.classList.remove('filled');
+                cell.style.color = '#333';
+            }
+
+            // After undo, it should be the turn of the player whose move was just undone
+            currentPlayer = lastUndonePlayer;
+
             resultDiv.innerHTML = '';
             updateStatus();
             updatePlayerLabels();
