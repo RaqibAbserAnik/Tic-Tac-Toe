@@ -47,8 +47,6 @@ tic-tac-toe-game/
 │
 ├── index.html
 ├── README.md
-├── .gitignore
-└── screenshots/
 ```
 
 ##  Browser Support
@@ -57,7 +55,7 @@ Works in modern web browsers.
 
 ##  Author
 
-Developed by [Your Name].
+Developed by Raqib Abser Anik.
 
 ##  License
 
