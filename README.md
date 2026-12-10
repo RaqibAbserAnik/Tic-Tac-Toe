@@ -26,14 +26,14 @@ That's it. No npm install, no webpack, no config files.
 
 ## How the AI works
 
-**Easy** picks a random empty cell.
+**Easy**- Picks a random empty cell.
 
-**Medium** looks one move ahead:
+**Medium**- Looks one move ahead:
 1. Can I win right now? Take it.
 2. Will I lose next turn if I don't block? Block it.
 3. Otherwise prefer center, then corners, then random.
 
-**Hard** runs minimax with alpha-beta pruning. On 3×3 it's genuinely unbeatable. On 4×4 and 5×5 it uses a depth limit (4 and 3 plies respectively) with a heuristic evaluation function that counts potential winning lines for each player — still very strong, but not mathematically perfect.
+**Hard**- Runs minimax with alpha-beta pruning. On 3×3 it's genuinely unbeatable. On 4×4 and 5×5 it uses a depth limit (4 and 3 plies respectively) with a heuristic evaluation function that counts potential winning lines for each player — still very strong, but not mathematically perfect.
 
 ## Project structure
 
