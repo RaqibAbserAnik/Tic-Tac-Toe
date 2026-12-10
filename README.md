@@ -1,62 +1,54 @@
-# Tic-Tac-Toe
-Modern Tic Tac Toe game built with vanilla JavaScript. Play against friends or challenge AI with strategic (Medium) or unbeatable (Hard) difficulty. Includes 3x3, 4x4, and 5x5 boards with custom themes
+# Tic Tac Toe
+
+A browser-based Tic Tac Toe game with a few twists. Built as a single HTML file — no build step, no dependencies, just open it and play.
+
+## What it does
+
+- **Three board sizes** — 3×3, 4×4, and 5×5 grids.
+- **Two game modes** — Play against a friend or vs AI.
+- **Three AI difficulties** — Easy (random), Medium (blocks and attacks), Hard (minimax with alpha-beta pruning)
+- **Custom names and colors** — Pick your custom name and color.
+- **Undo button** — Takes back your last move (or the last round in AI mode)
+- **Win animations** — winning line draws across the board, confetti falls.
+- **Fully responsive** — works on mobile and desktop.
+
+## Quick start
+
+bash
+# Just open index.html in a browser
+# Or serve it locally if you prefer:
+npx serve .
+# python3 -m http.server
+# php -S localhost:8000
 
 
-## Features
+That's it. No npm install, no webpack, no config files.
 
-- **Multiple Board Sizes:** Choose between 3x3, 4x4, and 5x5.
-- **Two Game Modes:** Play against a friend or an AI opponent.
-- **AI Difficulty Levels:**
-  - Easy – Random moves.
-  - Medium – Strategic winning and blocking moves.
-  - Hard – Minimax algorithm with alpha-beta pruning.
-- **Player Customization:** Set player names and choose colors.
-- **Undo Move:** Undo your previous move.
-- **Reset Game:** Restart the current match.
-- **Animations:** Winning line, confetti, and interactive effects.
-- **Win Detection:** Horizontal, vertical, and diagonal winning combinations.
+## How the AI works
 
-##  Technologies Used
+**Easy** picks a random empty cell.
 
-- HTML5
-- CSS3
-- JavaScript (Vanilla JS)
+**Medium** looks one move ahead:
+1. Can I win right now? Take it.
+2. Will I lose next turn if I don't block? Block it.
+3. Otherwise prefer center, then corners, then random.
 
-##  How to Play
+**Hard** runs minimax with alpha-beta pruning. On 3×3 it's genuinely unbeatable. On 4×4 and 5×5 it uses a depth limit (4 and 3 plies respectively) with a heuristic evaluation function that counts potential winning lines for each player — still very strong, but not mathematically perfect.
 
-1. Clone this repository:
+## Project structure
 
-   ```bash
-   git clone YOUR_REPOSITORY_URL
-   ```
+index.html   # Everything — HTML, CSS, and vanilla JS in one file
 
-2. Open the project folder.
+That's the whole repo. I kept it intentionally simple so you can drop it anywhere.
 
-3. Open `index.html` in your web browser.
+## Customizing
 
-4. Select your board size and game mode.
+Want different colors? Edit the `colorPalette` array at the top of the script section. Want to tweak the AI? The `findMediumMove` and `minimax` functions are right there. Everything is in one file on purpose.
 
-5. Customize player names and colors.
+## Browser support
 
-6. Start playing!
+Anything modern — Chrome, Firefox, Safari, Edge from the last few years. Uses CSS Grid, custom properties, and `classList` which are all widely supported.
 
-##  Project Structure
-
-```text
-tic-tac-toe-game/
-│
-├── index.html
-├── README.md
-```
-
-##  Browser Support
-
-Works in modern web browsers.
-
-##  Author
+## Author
 
 Developed by Raqib Abser Anik.
-
-##  License
-
-This project is available under the MIT License.
