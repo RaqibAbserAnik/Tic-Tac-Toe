@@ -656,7 +656,7 @@
                 board.appendChild(cell);
             }
 
-            // Reset status color
+            
             statusDiv.style.color = '#667eea';
         }
 
@@ -681,7 +681,7 @@
         function checkWinner(player) {
             const winLength = boardSize;
 
-            // Check all four directions from each cell
+            
             for (let row = 0; row < boardSize; row++) {
                 for (let col = 0; col < boardSize; col++) {
                     if (checkLine(row, col, 0, 1, player, winLength)) {
@@ -716,7 +716,7 @@
             updateStatus();
             updatePlayerLabels();
 
-            // AI move after human's turn
+            
             if (gameActive && gameMode === 'ai' && currentPlayer === 'O') {
                 setTimeout(() => makeAIMove(), 500);
             }
@@ -748,7 +748,7 @@
         function findMediumMove() {
             const availableMoves = gameBoard.map((val, idx) => val === '' ? idx : null).filter(val => val !== null);
 
-            // Try to win
+            
             for (let move of availableMoves) {
                 gameBoard[move] = 'O';
                 if (checkWinCondition('O')) {
@@ -758,7 +758,7 @@
                 gameBoard[move] = '';
             }
 
-            // Try to block
+            
             for (let move of availableMoves) {
                 gameBoard[move] = 'X';
                 if (checkWinCondition('X')) {
@@ -768,13 +768,13 @@
                 gameBoard[move] = '';
             }
 
-            // Prefer center
+            
             const center = Math.floor(boardSize * boardSize / 2);
             if (availableMoves.includes(center)) {
                 return center;
             }
 
-            // Prefer corners
+            
             const corners = [0, boardSize - 1, boardSize * (boardSize - 1), boardSize * boardSize - 1];
             for (let corner of corners) {
                 if (availableMoves.includes(corner)) {
@@ -806,12 +806,12 @@
         }
 
         function minimax(depth, isMaximizing, alpha, beta) {
-            // Check terminal states
+            
             if (checkWinCondition('O')) return 10 - depth;
             if (checkWinCondition('X')) return depth - 10;
             if (!gameBoard.includes('')) return 0;
 
-            // Depth limit with heuristic evaluation for larger boards
+            
             if (boardSize >= 4 && depth >= 4) return evaluateBoard();
             if (boardSize >= 5 && depth >= 3) return evaluateBoard();
 
@@ -845,7 +845,7 @@
         }
 
         function evaluateBoard() {
-            // Simple heuristic: count potential winning lines for each player
+            
             let score = 0;
             const directions = [[0,1], [1,0], [1,1], [1,-1]];
 
@@ -878,7 +878,7 @@
             statusDiv.style.color = winnerColor;
             gameActive = false;
 
-            // Mark winning cells with .winning class for glow animation
+            
             for (let i = 0; i < boardSize; i++) {
                 const r = row + rowDelta * i;
                 const c = col + colDelta * i;
@@ -994,8 +994,7 @@
         function undoMove() {
             if (moveHistory.length === 0 || !gameActive) return;
 
-            // In AI mode, undo both AI and human moves (2 moves per round)
-            // In two-player mode, undo only the last move (1 move)
+            
             const movesToUndo = gameMode === 'ai' ? 2 : 1;
 
             let lastUndonePlayer = null;
@@ -1011,7 +1010,7 @@
                 cell.style.color = '#333';
             }
 
-            // After undo, it should be the turn of the player whose move was just undone
+            
             currentPlayer = lastUndonePlayer;
 
             resultDiv.innerHTML = '';
